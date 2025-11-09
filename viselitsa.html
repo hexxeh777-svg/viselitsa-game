@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Виселица</title>
+  <style>
+    body {
+      background: #121212;
+      color: #f0f0f0;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      scroll-behavior: smooth;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    /* Центральный контейнер */
+    .container {
+      width: 100%;
+      max-width: 800px; /* Ограничиваем ширину */
+      background: #1e1e1e; /* Фон для контента */
+      border-radius: 12px; /* Скругление углов */
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); /* Тень */
+      padding: 20px; /* Внутренний отступ */
+      margin-top: 20px; /* Отступ сверху */
+      margin-bottom: 20px; /* Отступ снизу */
+      box-sizing: border-box; /* Включаем padding в расчёт ширины */
+    }
+
+    h1 {
+      text-align: center;
+      color: #ffffff;
+      font-size: 28px;
+      margin: 16px 0;
+    }
+
+    #stats {
+      text-align: center;
+      font-size: 18px;
+      color: #aaa;
+      margin-bottom: 16px;
+    }
+
+    #hangmanText {
+      font-family: monospace;
+      text-align: center;
+      white-space: pre;
+      line-height: 1.5;
+      margin: 20px 0;
+      color: #ff8888;
+      font-size: 22px;
+      min-height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #wordDisplay {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin: 24px 0;
+      min-height: 50px;
+    }
+
+    .letter-box {
+      width: 44px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1e1e1e;
+      border: 2px solid #444;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 24px;
+    }
+
+    .hidden {
+      background: #2a2a2a;
+      color: #a0e0ff;
+    }
+
+    #alphabet {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .alpha-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .alpha-key {
+      width: 42px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #2c2c2c;
+      color: #a0e0ff;
+      border: 1px solid #444;
+      border-radius: 8px;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .alpha-key:hover:not(.used) {
+      background: #3a3a3a;
+      transform: scale(1.05);
+    }
+
+    .alpha-key.used {
+      opacity: 0.6;
+      cursor: default;
+      transform: none;
+    }
+
+    .alpha-key.correct {
+      background: #2a5a5a;
+      color: #e0fff0;
+    }
+
+    .alpha-key.incorrect {
+      background: #5a2a2a;
+      color: #ffe0e0;
+    }
+
+    #message {
+      text-align: center;
+      margin: 16px 0;
+      min-height: 28px;
+      font-size: 20px;
+      color: #a0e0ff;
+    }
+
+    #restartBtn {
+      display: block;
+      margin: 20px auto;
+      padding: 12px 24px;
+      background: #2a3a5a;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Segoe UI';
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #restartBtn:hover {
+      background: #3a4a6a;
+    }
+  </style>
+</head>
+<body onload="window.scrollTo(0,0);">
+  <div class="container">
+    <h1>Виселица</h1>
+    <div id="stats">Побед: <span id="wins">0</span> | Поражений: <span id="losses">0</span></div>
+    <div id="hangmanText"></div>
+    <div id="wordDisplay"></div>
+    <div id="message"></div>
+
+    <div id="alphabet"></div>
+
+    <button id="restartBtn" onclick="initGame()">Начать заново</button>
+  </div>
+
+  <script>
+    const words = [
+      "космос", "художник", "галактика", "радуга", "туманность",
+      "алгоритм", "планета", "звезда", "графит", "экзопланета",
+      "созвездие", "атом", "время", "мышление", "свет", "природа", "вселенная", "арбуз", "бабушка", "вагон", "гитара", "дом", "ежик", 
+      "жук", "зонт", "игрушка", "йогурт", "капуста", "лимон", "малина", "носок", "облако", "песок", "радуга", "снег", "трава", "утка", "флаг", 
+      "хлеб", "цветок", "чайник", "шуба", "щука", "яблоко", "автомобиль", "банан", "вишня", "груша", "дождь", "ель", "железо", "заяц", 
+      "иволга", "йод", "книга", "луна", "морковь", "нога", "окно", "помидор", "ракета", "солнце", "телефон", "улитка", "фонарь", "хомяк", 
+      "цапля", "чашка", "шарф", "эхо", "юла", "ягода", "азбука", "баран", "вилка", "гвоздь", "дверь", "ежевика", "живот", "зебра", "икона", 
+      "йог", "кофе", "лес", "мёд", "нож", "огонь", "пила", "рука", "стол", "туча", "усы", "фасоль", "халва", "цирк", "чулок", "шляпа", "экскурсия", 
+      "юность", "якорь", "аквариум", "батон", "ветер", "глина", "домик", "ёж", "жук", "зуб", "индюк", "йога", "капля", "ложка", "мыло", "нитка", 
+      "огурец", "пирог", "рыба", "стена", "туфли", "утюг", "фиалка", "хлопок", "цифра", "чай", "шоколад", "эльф", "юбка", "ящик", "алмаз", "блин", 
+      "весло", "глаз", "домашний", "ежедневник", "жилет", "зима", "ирис", "йогурт", "карта", "лопата", "мост", "нос", "орех", "печка", "ручка", "сахар", 
+      "ткань", "ухо", "фонтан", "хлопья", "царь", "часы", "шторм", "эскимо", "юнга", "язык", "ананас", "бобер", "ветка", "глобус", "доска", "ежевика", 
+      "жара", "зонт", "изюм", "йог", "капкан", "лужа", "мука", "ножницы", "ослик", "песня", "рыжик", "санки", "травинка", "улей", "фото", "халат", 
+      "цемент", "чулан", "шорох", "этаж", "юла", "ягода", "апельсин", "берег", "вода", "градус", "дочка", "ежеминутно", "живопись", "зубр", "изба", 
+      "йогурт", "карандаш", "луна", "муравей", "ноготь", "отец", "петух", "рысь", "свеча", "труд", "урок", "фонарь", "хлеб", "цапля", "чайка", "шум", 
+      "экран", "юмор", "яблоко", "арка", "бочка", "воздух", "гриб", "друг", "ежик", "жилетка", "заяц", "игла", "йога", "картофель", "лапша", "музыка", 
+      "нитки", "огород", "печенье", "рынок", "сирень", "туча", "улица", "флаг", "хлопушка", "цвет", "чаша", "шалаш", "электричество", "юннат", "яйцо"
+    ];
+
+    let targetWord = '';
+    let guessedLetters = new Set();
+    let mistakes = 0;
+    const maxMistakes = 6;
+    let gameOver = false;
+
+    // Рекорды (отдельный ключ, чтобы не мешать другим играм)
+    let stats = JSON.parse(localStorage.getItem('hangmanStats_large')) || { wins: 0, losses: 0 };
+
+    function saveStats() {
+      localStorage.setItem('hangmanStats_large', JSON.stringify(stats));
+      document.getElementById('wins').textContent = stats.wins;
+      document.getElementById('losses').textContent = stats.losses;
+    }
+
+    const hangmanStages = [
+      ``, 
+      `O`,
+      `O\n|`,
+      `O\n/|`,
+      `O\n/|\\`,
+      `O\n/|\\\n/`,
+      `O\n/|\\\n/ \\`
+    ];
+
+    function initGame() {
+      targetWord = words[Math.floor(Math.random() * words.length)];
+      guessedLetters = new Set();
+      mistakes = 0;
+      gameOver = false;
+      document.getElementById('message').textContent = '';
+      renderHangman();
+      renderWord();
+      renderAlphabet();
+    }
+
+    function renderHangman() {
+      document.getElementById('hangmanText').textContent = hangmanStages[mistakes];
+    }
+
+    function renderWord() {
+      const container = document.getElementById('wordDisplay');
+      container.innerHTML = '';
+      for (const char of targetWord) {
+        const box = document.createElement('div');
+        box.className = 'letter-box';
+        if (guessedLetters.has(char)) {
+          box.textContent = char.toUpperCase();
+        } else {
+          box.textContent = '•';
+          box.classList.add('hidden');
+        }
+        container.appendChild(box);
+      }
+    }
+
+    function renderAlphabet() {
+      const alphaContainer = document.getElementById('alphabet');
+      alphaContainer.innerHTML = '';
+
+      // Формируем алфавит: 33 буквы
+      const letters = [];
+      for (let i = 0; i < 33; i++) {
+        letters.push(String.fromCharCode(1072 + i)); // 'а' = 1072
+      }
+
+      // Разбиваем на строки по 10 букв
+      const rows = [];
+      for (let i = 0; i < letters.length; i += 10) {
+        rows.push(letters.slice(i, i + 10));
+      }
+
+      rows.forEach(row => {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'alpha-row';
+        row.forEach(letter => {
+          const btn = document.createElement('div');
+          btn.className = 'alpha-key';
+          btn.textContent = letter.toUpperCase();
+          btn.dataset.letter = letter;
+
+          if (guessedLetters.has(letter)) {
+            btn.classList.add('used');
+            if (targetWord.includes(letter)) {
+              btn.classList.add('correct');
+            } else {
+              btn.classList.add('incorrect');
+            }
+          } else {
+            btn.onclick = () => guessLetter(letter);
+          }
+
+          rowDiv.appendChild(btn);
+        });
+        alphaContainer.appendChild(rowDiv);
+      });
+    }
+
+    function guessLetter(letter) {
+      if (gameOver || guessedLetters.has(letter)) return;
+
+      guessedLetters.add(letter);
+
+      if (targetWord.includes(letter)) {
+        renderWord();
+        const allGuessed = [...targetWord].every(ch => guessedLetters.has(ch));
+        if (allGuessed) {
+          document.getElementById('message').textContent = '✅ Победа! Отлично!';
+          stats.wins++;
+          saveStats();
+          gameOver = true;
+        }
+      } else {
+        mistakes++;
+        renderHangman();
+        if (mistakes >= maxMistakes) {
+          document.getElementById('message').textContent = `💀 Проигрыш! Слово: ${targetWord}`;
+          stats.losses++;
+          saveStats();
+          gameOver = true;
+        }
+      }
+
+      renderAlphabet();
+    }
+
+    // Старт
+    saveStats();
+    initGame();
+  </script>
+</body>
+</html>
